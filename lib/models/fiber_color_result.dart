@@ -1,14 +1,13 @@
-// lib/models/fiber_color_result.dart
 class FiberColorResult {
+  final int tubeNumber;
   final String tubeColorName;
+  final int coreNumberInTube;
   final String coreColorName;
-  final int tubeNumber; // ลำดับของ Tube (เริ่มต้นที่ 1)
-  final int coreNumberInTube; // ลำดับของ Core ใน Tube นั้นๆ (เริ่มต้นที่ 1)
 
   FiberColorResult({
-    required this.tubeColorName,
-    required this.coreColorName,
     required this.tubeNumber,
+    required this.tubeColorName,
     required this.coreNumberInTube,
+    required this.coreColorName,
   });
 }

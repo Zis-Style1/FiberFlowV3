@@ -1,4 +1,3 @@
-// lib/data/fiber_colors.dart
 import 'package:flutter/material.dart';
 
 class FiberColors {
@@ -14,32 +13,28 @@ class FiberColors {
     'เหลือง', // 9
     'ม่วง', // 10
     'ชมพู', // 11
-    'ฟ้าอ่อน', // 12 (หรือ 'ฟ้าใส' ตามที่คุณใช้)
+    'ฟ้าอ่อน', // 12
   ];
 
-  // Map สำหรับสีของ Flutter เพื่อใช้ใน UI (ตรงกับลำดับข้างบน)
   static const List<Color> flutterColors = [
     Colors.blue,
     Colors.orange,
     Colors.green,
     Colors.brown,
     Colors.grey,
-    Colors.white, // อาจจะต้องปรับให้เห็นชัดเจนบนพื้นหลังขาว
+    Colors.white,
     Colors.red,
-    Colors.black, // อาจจะต้องปรับให้เห็นชัดเจนบนพื้นหลังดำ
+    Colors.black,
     Colors.yellow,
     Colors.purple,
     Colors.pink,
     Colors.cyan,
   ];
 
-  // เพิ่มเมธอดเพื่อดึงชื่อสีตาม index (ถ้าต้องการใช้แยก)
   static String getName(int index) {
-    // ใช้ modulo เพื่อวนลูปสีในกรณีที่ index เกิน 12
     return names[index % names.length];
   }
 
-  // เพิ่มเมธอดเพื่อดึง Flutter Color ตาม index
   static Color getFlutterColor(int index) {
     return flutterColors[index % flutterColors.length];
   }

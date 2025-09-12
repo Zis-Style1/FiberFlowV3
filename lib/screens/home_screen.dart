@@ -1,13 +1,14 @@
 // lib/screens/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-// import 'package:provider/provider.dart'; // ไม่จำเป็นต้อง import ถ้าปุ่มสลับธีมไม่อยู่ที่นี่แล้ว
-// import 'package:fiber_flow/utils/theme_notifier.dart'; // ไม่จำเป็นต้อง import ถ้าปุ่มสลับธีมไม่อยู่ที่นี่แล้ว
+// ❌ REMOVE direct cloud_firestore usage here. We'll use the service instead.
+// import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../data/fiber_colors.dart';
 import '../models/fiber_color_result.dart';
 import '../utils/fiber_calculator.dart';
-// import 'scanner_screen.dart'; // ไม่จำเป็นต้อง import แล้ว เพราะ ScannerScreen ถูกเรียกจาก DashboardScreen
+import '../services/firestore_service.dart';
+import 'history_screen.dart'; //  import history screen
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,10 +20,18 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _controller = TextEditingController(text: '12');
   final ScrollController _scrollController = ScrollController();
+  final FirestoreService _firestore = FirestoreService(); //  use service
 
   int _displayCores = 12;
   String? _errorText;
-  // ตัวแปรนี้จะไม่ได้ใช้งานใน HomeScreen อีกต่อไป หากการสแกนไปอยู่ที่ ScannerScreen โดยตรง
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {
+      _updateDisplayCores(_controller.text);
+    });
+  }
 
   void _updateDisplayCores(String value) {
     if (value.isEmpty) {
@@ -54,14 +63,9 @@ class _HomeScreenState extends State<HomeScreen> {
         });
 
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          // เลื่อน ScrollView ไปยังตำแหน่งที่เกี่ยวข้อง
-          // ปรับความสูงของแต่ละ ListTile ให้ถูกต้อง (72.0)
           final targetIndex = number - 1;
-          final position =
-              targetIndex *
-              72.0; // 72.0 คือความสูงโดยประมาณของแต่ละ ListTile + margin
+          final position = targetIndex * 72.0;
           if (_scrollController.hasClients) {
-            // ตรวจสอบว่า ScrollController มี Client ก่อนใช้งาน
             _scrollController.animateTo(
               position,
               duration: const Duration(milliseconds: 400),
@@ -73,8 +77,26 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // ฟังก์ชัน _scanQRCode ถูกลบออกไปจาก HomeScreen แล้ว
-  // เนื่องจากปุ่มสแกนและ ScannerScreen ถูกย้ายไปจัดการที่ DashboardScreen โดยตรง
+  Future<void> _saveToFirestore(int coreNumber, FiberColorResult result) async {
+    try {
+      // ✅ Write per-user using the service (users/{uid}/calculations)
+      await _firestore.saveCalculationHistory(
+        inputValue: coreNumber,
+        result:
+            "Tube: ${result.tubeColorName} (ท่อ ${result.tubeNumber}) | Core: ${result.coreColorName} (สี ${result.coreNumberInTube})",
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('บันทึก Core ที่ $coreNumber แล้ว')),
+      );
+    } catch (e) {
+      debugPrint('Firestore Save Error: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('บันทึกไม่สำเร็จ: $e')));
+    }
+  }
 
   @override
   void dispose() {
@@ -86,12 +108,21 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // ลบ AppBar ออกทั้งหมด หรือทำให้ว่างเปล่า ตามที่คุณต้องการ
       appBar: AppBar(
-        title: const Text(''), // ลบข้อความออก
+        title: const Text('Fiber Calculator'),
         centerTitle: true,
-        automaticallyImplyLeading: false, // ลบปุ่ม back อัตโนมัติ (ถ้ามี)
-        actions: [], // ลบปุ่ม actions ทั้งหมด (รวมถึงปุ่มสแกนและปุ่มสลับธีม)
+        automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HistoryScreen()),
+              );
+            },
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -107,10 +138,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     controller: _controller,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: (value) {
-                      _updateDisplayCores(value);
-                      setState(() {});
-                    },
                     decoration: InputDecoration(
                       hintText: "เช่น 24, 48, 96...",
                       border: const OutlineInputBorder(),
@@ -130,18 +157,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            // ส่วนนี้จะถูกลบออกไป เพราะ _scannedCode ไม่ได้มาจาก ScannerScreen ที่นี่แล้ว
-            // if (_scannedCode != null) ...[
-            //   const SizedBox(height: 10),
-            //   Text(
-            //     'QR ที่สแกนได้: $_scannedCode',
-            //     style: const TextStyle(
-            //       color: Colors.green,
-            //       fontSize: 14,
-            //       fontWeight: FontWeight.bold,
-            //     ),
-            //   ),
-            // ],
             if (_errorText == null && _displayCores > 0) ...[
               const SizedBox(height: 20),
               const Text(
@@ -217,16 +232,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           "Tube: ${result.tubeColorName} (ท่อ ${result.tubeNumber}) | Core: ${result.coreColorName} (สี ${result.coreNumberInTube})",
                           style: const TextStyle(fontSize: 13),
                         ),
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'คุณคลิกที่ Core ที่ $coreSequenceNumber',
-                              ),
-                              duration: const Duration(milliseconds: 800),
-                            ),
-                          );
-                        },
+                        onTap:
+                            () => _saveToFirestore(coreSequenceNumber, result),
                       ),
                     );
                   },
