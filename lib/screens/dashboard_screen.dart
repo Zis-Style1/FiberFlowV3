@@ -9,9 +9,7 @@ import 'home_screen.dart';
 import 'settings_screen.dart';
 import 'scanner_screen.dart';
 import 'admin_mode_screen.dart';
-
-// 👇 ใหม่
-import 'cable_enter_screen.dart';
+import 'cable_enter_screen.dart'; // 👈 ใช้งานจริง
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -25,8 +23,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   final List<Widget> _tabs = const <Widget>[
     HomeScreen(),
-    SizedBox(), // Scanner (push แยก)
-    CableEnterScreen(), // 👈 NEW: GPS / สาย
+    SizedBox(), // Scanner (push แยก ไม่อยู่ใน IndexedStack)
+    CableEnterScreen(), // มีหน้าเริ่มต้นไม่กรอกค่า
     SettingsScreen(),
   ];
 
@@ -38,13 +36,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _onItemTapped(int index) async {
     if (index == 1) {
-      final result = await Navigator.push(
+      // เปิดสแกน และรอผลลัพธ์เป็น String (QR/Barcode)
+      final code = await Navigator.push<String>(
         context,
-        MaterialPageRoute(builder: (context) => const ScannerScreen()),
+        MaterialPageRoute(builder: (_) => const ScannerScreen()),
       );
-      // ใช้ result ไปเติม Cable ID ต่อได้ในอนาคต
-      return;
+
+      if (!mounted) return;
+
+      // ถ้าได้ค่า code → ไปหน้า CableEnterScreen พร้อม auto-fill
+      if (code != null && code.isNotEmpty) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => CableEnterScreen(initialCableId: code),
+          ),
+        );
+      }
+      return; // ไม่ต้องเปลี่ยนแท็บ
     }
+
     setState(() => _selectedIndex = index);
   }
 
@@ -56,8 +67,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       appBar: AppBar(
         title: _getAppBarTitle(_selectedIndex),
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.black),
-        actionsIconTheme: const IconThemeData(color: Colors.black),
+        // ลบการ fix สีไอคอน เพื่อให้เข้ากับ theme อัตโนมัติ
         actions: [
           FutureBuilder<String?>(
             future: fetchCurrentUserRole(),
@@ -125,7 +135,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 0:
         return const Text('เครื่องมือคำนวณ Fiber Core');
       case 1:
-        return const Text('สแกน QR Code');
+        return const Text('สแกน QR Code'); // ใช้ตอน push ไปหน้า Scanner เอง
       case 2:
         return const Text('จัดการสาย/วัดระยะ (GPS)');
       case 3:
