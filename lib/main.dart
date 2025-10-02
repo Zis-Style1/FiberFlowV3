@@ -29,10 +29,13 @@ Future<void> _connectEmulatorsIfNeeded() async {
     debugPrint('[Firebase] ✅ Using PRODUCTION');
     return;
   }
+
   final host = (kIsWeb || Platform.isIOS) ? 'localhost' : '10.0.2.2';
   await FirebaseAuth.instance.useAuthEmulator(host, 9099);
   FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
   FirebaseStorage.instance.useStorageEmulator(host, 9199);
+
+  // บนเว็บ ปิด persistence เพื่อหลบ warning emulator+persistence
   if (kIsWeb) {
     FirebaseFirestore.instance.settings = const Settings(
       persistenceEnabled: false,
@@ -45,6 +48,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await _connectEmulatorsIfNeeded();
+
   runApp(
     ChangeNotifierProvider(
       create: (_) => ThemeNotifier(),
@@ -58,21 +62,22 @@ class FiberFlow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeNotifier = Provider.of<ThemeNotifier>(context);
+    final themeNotifier = context.watch<ThemeNotifier>();
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'FiberFlow',
       theme: ThemeData.light(useMaterial3: true),
       darkTheme: ThemeData.dark(useMaterial3: true),
       themeMode: themeNotifier.themeMode,
-      home: const _Root(),
+      home: const _Root(), // ✅ ไม่มีการส่ง key แล้ว
     );
   }
 }
 
 /// คุมเส้นทางรวม: login → verify → dashboard
 class _Root extends StatelessWidget {
-  const _Root({super.key});
+  const _Root(); // ✅ ตัด {super.key} ออกไป เพื่อลด warning unused-parameter
 
   @override
   Widget build(BuildContext context) {
@@ -84,10 +89,12 @@ class _Root extends StatelessWidget {
             body: Center(child: CircularProgressIndicator()),
           );
         }
+
         final user = snap.data;
         if (user == null) return const LoginScreen();
+
         // ถ้ายังไม่ verified ให้ไปหน้า VerifyEmail โดยตรง
-        if (!(user.emailVerified)) {
+        if (!user.emailVerified) {
           return const VerifyEmailScreen();
         }
         return const DashboardScreen();

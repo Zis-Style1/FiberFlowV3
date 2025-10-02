@@ -10,7 +10,6 @@ import 'settings_screen.dart';
 import 'scanner_screen.dart';
 import 'admin_mode_screen.dart';
 import 'cable_enter_screen.dart';
-// import 'manual_count_screen.dart'; // ❌ เอาออกแล้ว
 import 'cable_structure_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -23,14 +22,14 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   int _selectedIndex = 0;
 
-  // ค่าเริ่มต้น เปลี่ยนได้จากปุ่มบน AppBar
+  // ค่าเริ่มต้น (เปลี่ยนได้จากปุ่มบน AppBar)
   String _currentCableId = 'Demo';
   int _coresPerTube = 12;
-  int _totalCores = 48; // ยังเก็บไว้ เผื่อหน้าอื่นใช้ (ไม่แสดงในแท็บแล้ว)
 
   @override
   void initState() {
     super.initState();
+    // call แล้วจบ ไม่เตือน unused
     FirestoreService().ensureUserDoc();
   }
 
@@ -102,7 +101,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     setState(() {
       _currentCableId = newId;
-      // ถ้าต้องการ ดึงค่า structure จาก Firestore มาอัปเดต _coresPerTube / _totalCores ได้ภายหลัง
+      // ถ้าต้องการ ดึงค่า structure จาก Firestore มาอัปเดต _coresPerTube ได้ภายหลัง
     });
   }
 
@@ -112,9 +111,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeNotifier = Provider.of<ThemeNotifier>(context);
+    final themeNotifier = context.watch<ThemeNotifier>();
 
-    // ❗️อย่าใส่ const รอบ CableStructureScreen เพราะต้องอ่าน state ปัจจุบัน
+    // อย่าใช้ const กับ CableStructureScreen เพราะต้องอ่าน state ปัจจุบัน
     final tabs = <Widget>[
       const HomeScreen(), // 0
       const ScannerScreen(), // 1
@@ -149,7 +148,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               if (snap.connectionState == ConnectionState.waiting) {
                 return const SizedBox(width: 4, height: 4);
               }
-              if (snap.hasData && snap.data == 'admin') {
+              if (snap.data == 'admin') {
                 return IconButton(
                   tooltip: 'โหมดแอดมิน',
                   icon: const Icon(Icons.admin_panel_settings),
@@ -168,13 +167,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
 
           IconButton(
-            tooltip: "สลับธีม",
+            tooltip: 'สลับธีม',
             icon: Icon(
               themeNotifier.themeMode == ThemeMode.dark
                   ? Icons.dark_mode
                   : Icons.light_mode,
             ),
-            onPressed: () => themeNotifier.toggleTheme(),
+            onPressed: themeNotifier.toggleTheme,
           ),
         ],
       ),
